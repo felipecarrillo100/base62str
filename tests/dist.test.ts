@@ -39,3 +39,31 @@ test('README: <script src=".../dist/index.global.js"> exposes a Base62Str global
         Reflect.deleteProperty(globalThis, "Base62Str");
     }
 });
+
+test('UTF-8 round-trip works across built CJS, ESM, and IIFE bundles', async () => {
+    const samples = ["100€", "Привет", "日本", "🚀", "\uFEFFhello"];
+
+    const CjsBase62 = require(join(distDir, "index.js")).default;
+    const cjsInstance = CjsBase62.createInstance();
+    for (const input of samples) {
+        expect(cjsInstance.decodeStr(cjsInstance.encodeStr(input))).toBe(input);
+    }
+
+    const esmMod = await import(pathToFileURL(join(distDir, "index.mjs")).href);
+    const esmInstance = esmMod.default.createInstance();
+    for (const input of samples) {
+        expect(esmInstance.decodeStr(esmInstance.encodeStr(input))).toBe(input);
+    }
+
+    const code = readFileSync(join(distDir, "index.global.js"), "utf8");
+    runInThisContext(code, { filename: "index.global.js" });
+    try {
+        const IifeBase62 = (globalThis as unknown as { Base62Str: any }).Base62Str;
+        const iifeInstance = IifeBase62.createInstance();
+        for (const input of samples) {
+            expect(iifeInstance.decodeStr(iifeInstance.encodeStr(input))).toBe(input);
+        }
+    } finally {
+        Reflect.deleteProperty(globalThis, "Base62Str");
+    }
+});

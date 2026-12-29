@@ -1,17 +1,15 @@
 class Base62Str {
 
-    public static getBytes(str: string) {
-        const bytes = [];
-        for (let i = 0; i < str.length; i++) {
-            const char = str.charCodeAt(i);
-            // tslint:disable-next-line:no-bitwise
-            bytes.push(char & 0xFF);
-        }
-        return bytes;
+    private static textEncoder = new TextEncoder();
+
+    private static textDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
+
+    public static getBytes(str: string): number[] {
+        return Array.from(Base62Str.textEncoder.encode(str));
     }
 
-    public static getString(arr: number[]) {
-        return String.fromCharCode.apply(this, arr)
+    public static getString(arr: number[]): string {
+        return Base62Str.textDecoder.decode(new Uint8Array(arr));
     }
 
     /**
